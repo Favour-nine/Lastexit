@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Listening Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom game, run by a tutor on the board
+   IDEA a relay race: each group is a running lane, each line of the story a baton checkpoint heard once
+   PICTURE the lanes themselves: five checkpoints on a track per group, filling as lines are heard
+   COLOUR navy ink, cyan track, sunny yellow for the live checkpoint, mint for heard, lilac/sky lanes
+   TYPE Figtree 800 for titles and numbers, Figtree 400/600 for text
+   LAYOUT slim title band with voice controls, lanes full width; on a phone lanes stack, checkpoints wrap */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a2a);--ink:light-dark(#00395d,#e8f4fb);--soft:light-dark(#4a6478,#9fb8c9);--cyan:#00aeef;--navy:#00395d;--yel:#ffe14d;--mint:light-dark(#5fd9b0,#2fa886);--lil:light-dark(#f2e4f8,#2a2140);--sky:light-dark(#e2f4fd,#12304a);--line:light-dark(#cfe3ef,#24435c);--card:light-dark(#ffffff,#102538);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.top{background:var(--navy);color:#fff;padding:18px max(4vw,16px) 0}
+.top h1{margin:0;font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.top p{margin:6px 0 0;color:#cfeaf8;max-width:68ch}
+.wave{display:block;width:100%;height:34px;margin-top:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;padding:14px max(4vw,16px);background:var(--cyan);color:#00263f}
+.bar label{display:grid;gap:2px;font-size:13px;font-weight:600}
+.bar select,.bar input{height:44px;border-radius:10px;border:2px solid #00395d33;background:#fff;color:#00263f;padding:0 10px;font-size:16px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn:focus-visible,.cp:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.timer{margin-left:auto;display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:4px 6px 4px 12px}
+.timer b{font:800 26px/1 Figtree,sans-serif;color:#00395d;font-variant-numeric:tabular-nums;min-width:3.2em}
+.note{margin:0;padding:10px max(4vw,16px);font-size:14px;background:var(--yel);color:#3a2f00;display:none}
+.note.on{display:block}
+main{padding:18px max(4vw,16px) 40px;display:grid;gap:14px}
+.rules{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 4px;padding:0;list-style:none;color:var(--soft);font-size:15px}
+.rules li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--cyan);margin-right:8px}
+.lane{border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--sky)}
+.lane:nth-child(even){background:var(--lil)}
+.who{display:grid;gap:6px}
+.who input{height:40px;border-radius:8px;border:2px solid var(--line);background:var(--card);padding:0 10px;font-weight:800;font-size:18px}
+.who select{height:40px;border-radius:8px;border:2px solid var(--line);background:var(--card);padding:0 8px;font-size:15px}
+.track{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px}
+.track::before{content:"";position:absolute;left:30px;right:30px;top:50%;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--cyan) 0 18px,transparent 18px 28px);transform:translateY(-50%)}
+.cp{position:relative;z-index:1;width:64px;height:64px;border-radius:50%;border:3px solid var(--navy);background:var(--card);color:var(--ink);font:800 22px/1 Figtree,sans-serif;cursor:pointer;display:grid;place-items:center;flex:none}
+.cp small{display:block;font:600 11px/1 Figtree,sans-serif;margin-top:2px}
+.cp.next{background:var(--yel);color:#00263f;box-shadow:0 0 0 6px color-mix(in srgb,var(--yel) 45%,transparent)}
+.cp.done{background:var(--mint);color:#00263f;border-color:#0b6b4a;cursor:default}
+.cp.live{background:var(--yel);color:#00263f;animation:pulse 1s ease-in-out infinite}
+.cp[disabled]:not(.done):not(.live){color:var(--soft);border-color:color-mix(in srgb,var(--soft) 55%,transparent);cursor:not-allowed}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.end{display:grid;gap:6px;justify-items:stretch;min-width:150px}
+.status{font-size:13px;font-weight:600;color:var(--soft);text-align:center}
+.reveal{grid-column:1/-1;display:none;gap:12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);background:var(--card);border-radius:12px;padding:14px}
+.reveal.on{display:grid}
+.reveal h3{margin:0 0 6px;font-size:18px}
+.reveal ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:4px 12px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:32px}
+.checks input{width:20px;height:20px;accent-color:#0b6b4a}
+.score{font:800 clamp(30px,5vw,44px)/1 Figtree,sans-serif;margin-top:8px}
+.score span{font:600 14px/1.3 Figtree,sans-serif;color:var(--soft);display:block}
+footer{padding:0 max(4vw,16px) 28px;font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.cp.live{animation:none}}
+@media(max-width:760px){.lane{grid-template-columns:minmax(0,1fr)}.end{grid-template-columns:1fr 1fr;align-items:center}.reveal{grid-template-columns:minmax(0,1fr)}.timer{margin-left:0}}
+@media(max-width:420px){.cp{width:52px;height:52px;font-size:19px}.track::before{left:24px;right:24px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Relay Listening Challenge</h1>
+  <p>Each runner taps their group's next checkpoint and hears one line, once. Then they run back and pass it on.</p>
+  <svg class="wave" id="wave" aria-hidden="true"></svg>
+</header>
+<div class="bar">
+  <label for="groups">Groups<select id="groups"></select></label>
+  <label for="voice">Voice<select id="voice"><option>Loading voices…</option></select></label>
+  <label for="rate">Speed<select id="rate"><option value="0.85">Slow</option><option value="0.95" selected>Normal</option><option value="1.05">Quick</option></select></label>
+  <button class="btn ghost" id="test" type="button">Test voice</button>
+  <button class="btn ghost" id="resetAll" type="button">New game</button>
+  <div class="timer" role="group" aria-label="Storyboard timer">
+    <b id="clock">5:00</b>
+    <button class="btn" id="tStart" type="button">Start storyboard</button>
+    <button class="btn ghost" id="tReset" type="button" style="color:#00395d">Reset</button>
+  </div>
+</div>
+<p class="note" id="note"></p>
+<main>
+  <ul class="rules">
+    <li>One line at a time, in order</li>
+    <li>Each line plays once – no replays</li>
+    <li>No writing until you're back with your group</li>
+    <li>When all 5 are heard: 5 minutes to storyboard</li>
+  </ul>
+  <div id="lanes"></div>
+</main>
+<footer>Stories 1–3 are from the Barclays LifeSkills "Listening and speaking (communication)" lesson. Story 4 was written for this class. For the most natural voice, open this page in Microsoft Edge.</footer>
+<script>
+{
+const STORIES = [
+  { title: "Story 1 – Paramedic", lines: [
+    "A paramedic has arrived at a car crash and there are more than five injured people.",
+    "The paramedic must tell the control room to send three more ambulances.",
+    "The paramedic must first treat the person with a neck injury in the blue car.",
+    "One more ambulance then turns up with two paramedics to help.",
+    "The last person the paramedic treats is a woman who has injured their left leg and right arm."],
+    details: ["Car crash", "More than 5 injured", "Tell control room", "3 more ambulances", "Neck injury first", "Blue car", "1 more ambulance arrives", "2 paramedics", "Last: a woman", "Left leg & right arm"] },
+  { title: "Story 2 – Air steward", lines: [
+    "An air steward is serving 200 meals on a flight to New York.",
+    "Their colleague tells them 30 people are vegetarian and eight have allergies.",
+    "A passenger asks if the food is dairy free and the steward says the chicken curry dish has dairy in.",
+    "The air steward must tell their colleague that the passenger in seat 73B has a nut allergy.",
+    "The meal service takes 45 minutes to finish, including serving tea or coffee."],
+    details: ["200 meals", "Flight to New York", "30 vegetarian", "8 allergies", "Asks: dairy free?", "Chicken curry has dairy", "Seat 73B", "Nut allergy", "45 minutes", "Includes tea or coffee"] },
+  { title: "Story 3 – Internet supplier", lines: [
+    "A call centre manager has their last call come through of the day at 5:45pm.",
+    "A very angry customer says their internet stopped working two days ago.",
+    "The manager looks in the booking diary to see when the next available engineer slot is.",
+    "The manager tells the customer they will visit on Saturday between 11am and 2pm.",
+    "The manager contacts the engineer about the visit to the property in Selly Oak in Birmingham."],
+    details: ["Last call of the day", "5:45pm", "Very angry customer", "Off for 2 days", "Booking diary", "Next engineer slot", "Saturday", "11am–2pm", "Contacts engineer", "Selly Oak, Birmingham"] },
+  { title: "Story 4 – Electrician", lines: [
+    "An electrician finishes the first-fix wiring at 14 Oak Road on Thursday.",
+    "The kitchen circuit is not live and must not be switched on.",
+    "The consumer unit is in the garage, behind the blue door.",
+    "The second-fix team arrives on Monday at 8am and needs 40 metres of 2.5 millimetre cable.",
+    "The customer must be told the power will be off between 9am and 1pm."],
+    details: ["14 Oak Road", "Thursday", "First-fix", "Kitchen NOT live", "Don't switch on", "Consumer unit in garage", "Behind blue door", "Monday 8am", "40 m of 2.5mm cable", "Power off 9am–1pm"] },
+];
+const KEY = "relay-listening-v1";
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fresh = (n) => Array.from({ length: n }, (_, i) => ({ name: "Group " + (i + 1), story: i % STORIES.length, played: [0, 0, 0, 0, 0], open: false, ticks: [] }));
+let state = { count: 4, groups: fresh(8), voice: "", rate: "0.95", timeLeft: 300 };
+let speaking = null, timerId = null;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function load(d) {
+  if (d && d.groups) { state = Object.assign(state, d); return; }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.groups) state = Object.assign(state, s); } catch (e) {}
+}
+
+// ---------- voices (Microsoft Edge "Online (Natural)" voices preferred) ----------
+const synth = window.speechSynthesis;
+let voices = [];
+function rankVoice(v) {
+  let r = 0;
+  if (/natural/i.test(v.name)) r += 100;
+  if (/microsoft/i.test(v.name)) r += 30;
+  if (/^en-GB/i.test(v.lang)) r += 20;
+  if (/sonia|ryan|libby|maisie|thomas/i.test(v.name)) r += 10;
+  if (/^en/i.test(v.lang)) r += 5;
+  return r;
+}
+function nice(v) {
+  const m = v.name.match(/Microsoft\s+(\w+)/i);
+  const nat = /natural/i.test(v.name) ? "Natural, " : "";
+  return (m ? m[1] : v.name) + " (" + nat + v.lang + ")";
+}
+function fillVoices() {
+  if (!synth) return;
+  voices = synth.getVoices().filter((v) => /^en/i.test(v.lang)).sort((a, b) => rankVoice(b) - rankVoice(a));
+  const sel = $("voice");
+  if (!voices.length) { sel.innerHTML = "<option>No English voice found</option>"; $("note").textContent = "No voices found yet. Open this page in Microsoft Edge (online) to use its natural voices."; $("note").classList.add("on"); return; }
+  sel.innerHTML = voices.map((v, i) => `<option value="${esc(v.name)}">${esc(nice(v))}</option>`).join("");
+  if (state.voice && voices.some((v) => v.name === state.voice)) sel.value = state.voice;
+  else { sel.value = voices[0].name; state.voice = voices[0].name; }
+  const natural = voices.some((v) => /natural/i.test(v.name));
+  const note = $("note");
+  if (!natural) { note.textContent = "Edge natural voices weren't found in this browser. Open this page in Microsoft Edge (online) for the clearest voice – for now the best available voice is used."; note.classList.add("on"); }
+  else note.classList.remove("on");
+}
+function speak(text, onStart, onEnd) {
+  if (!synth) { $("note").textContent = "This browser can't read text aloud. Please use Microsoft Edge."; $("note").classList.add("on"); return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = voices.find((x) => x.name === state.voice);
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+  u.rate = Number(state.rate) || 0.95;
+  u.onstart = onStart || null;
+  u.onend = onEnd || null;
+  u.onerror = (e) => { if (onEnd) onEnd(e); };
+  synth.speak(u);
+}
+
+// ---------- lanes ----------
+function laneHTML(g, gi) {
+  const st = STORIES[g.story];
+  const started = g.played.some(Boolean);
+  const nextIdx = g.played.indexOf(0);
+  const cps = g.played.map((p, li) => {
+    const live = speaking && speaking[0] === gi && speaking[1] === li;
+    const cls = live ? "live" : p ? "done" : li === nextIdx ? "next" : "";
+    const dis = p || live || li !== nextIdx || !!speaking;
+    const lab = live ? "Playing" : p ? "Heard" : li === nextIdx ? "Tap" : "Wait";
+    return `<button class="cp ${cls}" type="button" data-g="${gi}" data-l="${li}" ${dis ? "disabled" : ""} aria-label="${esc(g.name)}, line ${li + 1}: ${lab}">${li + 1}<small>${lab}</small></button>`;
+  }).join("");
+  const all = nextIdx === -1;
+  const ticked = g.ticks.length;
+  const pct = Math.round((ticked / st.details.length) * 100);
+  return `<section class="lane" aria-label="${esc(g.name)}">
+    <div class="who">
+      <input id="name${gi}" data-name="${gi}" value="${esc(g.name)}" aria-label="Group name">
+      <select id="story${gi}" data-story="${gi}" ${started ? "disabled" : ""} aria-label="Story for this group">${STORIES.map((s, si) => `<option value="${si}" ${si === g.story ? "selected" : ""}>${esc(s.title)}</option>`).join("")}</select>
+    </div>
+    <div class="track">${cps}</div>
+    <div class="end">
+      <div class="status">${all ? "All 5 heard – storyboard it!" : started ? (5 - nextIdx) + " line" + (5 - nextIdx === 1 ? "" : "s") + " to go" : "Runner 1, you're up"}</div>
+      <button class="btn" type="button" data-open="${gi}" ${all ? "" : "disabled"}>${g.open ? "Hide story" : "Reveal story"}</button>
+      <button class="btn ghost" type="button" data-reset="${gi}">Reset lane</button>
+    </div>
+    <div class="reveal ${g.open ? "on" : ""}">
+      <div><h3>${esc(st.title)}</h3><ol>${st.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></div>
+      <div><h3>Tick the details you got right</h3>
+        <div class="checks">${st.details.map((d, di) => `<label><input type="checkbox" id="t${gi}_${di}" data-tick="${gi}" data-d="${di}" ${g.ticks.includes(di) ? "checked" : ""}>${esc(d)}</label>`).join("")}</div>
+        <div class="score">${pct}%<span>${ticked} of ${st.details.length} key details · score ÷ 10 × 100</span></div>
+      </div>
+    </div>
+  </section>`;
+}
+function render() {
+  $("lanes").innerHTML = state.groups.slice(0, state.count).map(laneHTML).join("");
+  $("lanes").style.display = "grid"; $("lanes").style.gap = "14px";
+  save();
+}
+$("groups").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}">${n} group${n > 1 ? "s" : ""}</option>`).join("");
+
+$("lanes").addEventListener("click", (e) => {
+  const cp = e.target.closest(".cp");
+  if (cp && !cp.disabled) {
+    const gi = +cp.dataset.g, li = +cp.dataset.l, g = state.groups[gi];
+    if (g.played[li] || speaking) return;
+    speaking = [gi, li];
+    g.played[li] = 1; // locked as soon as it starts: once only
+    render();
+    speak(STORIES[g.story].lines[li], null, () => { speaking = null; render(); });
+    return;
+  }
+  const op = e.target.closest("[data-open]");
+  if (op && !op.disabled) { const g = state.groups[+op.dataset.open]; g.open = !g.open; render(); return; }
+  const rs = e.target.closest("[data-reset]");
+  if (rs) { const g = state.groups[+rs.dataset.reset]; g.played = [0, 0, 0, 0, 0]; g.open = false; g.ticks = []; if (speaking && speaking[0] === +rs.dataset.reset) { synth && synth.cancel(); speaking = null; } render(); }
+});
+$("lanes").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.story !== undefined) { state.groups[+t.dataset.story].story = +t.value; render(); }
+  if (t.dataset.tick !== undefined) {
+    const g = state.groups[+t.dataset.tick], d = +t.dataset.d;
+    g.ticks = t.checked ? [...new Set([...g.ticks, d])] : g.ticks.filter((x) => x !== d);
+    const lane = t.closest(".lane"), st = STORIES[g.story];
+    lane.querySelector(".score").innerHTML = `${Math.round((g.ticks.length / st.details.length) * 100)}%<span>${g.ticks.length} of ${st.details.length} key details · score ÷ 10 × 100</span>`;
+    save();
+  }
+});
+$("lanes").addEventListener("input", (e) => { const t = e.target; if (t.dataset.name !== undefined) { state.groups[+t.dataset.name].name = t.value.slice(0, 30); save(); } });
+
+$("groups").addEventListener("change", (e) => { state.count = +e.target.value; render(); });
+$("voice").addEventListener("change", (e) => { state.voice = e.target.value; save(); });
+$("rate").addEventListener("change", (e) => { state.rate = e.target.value; save(); });
+$("test").addEventListener("click", () => speak("Hello! This is the voice for the relay listening challenge. Listen carefully – you will only hear each line once."));
+$("resetAll").addEventListener("click", () => {
+  synth && synth.cancel(); speaking = null;
+  const names = state.groups.map((g) => g.name);
+  state.groups = fresh(8).map((g, i) => Object.assign(g, { name: names[i] || g.name, story: state.groups[i] ? state.groups[i].story : g.story }));
+  stopTimer(); state.timeLeft = 300; showClock(); render();
+});
+
+// ---------- storyboard timer ----------
+function showClock() { const t = Math.max(0, state.timeLeft); $("clock").textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+function stopTimer() { clearInterval(timerId); timerId = null; $("tStart").textContent = "Start storyboard"; }
+$("tStart").addEventListener("click", () => {
+  if (timerId) { stopTimer(); return; }
+  if (state.timeLeft <= 0) state.timeLeft = 300;
+  $("tStart").textContent = "Pause";
+  timerId = setInterval(() => {
+    state.timeLeft--; showClock(); save();
+    if (state.timeLeft <= 0) { stopTimer(); speak("Time's up! Pens down and get ready to present your story."); }
+  }, 1000);
+});
+$("tReset").addEventListener("click", () => { stopTimer(); state.timeLeft = 300; showClock(); save(); });
+
+// ---------- header waveform ----------
+const wave = $("wave");
+const drawWave = () => {
+  const W = wave.clientWidth, Hh = wave.clientHeight, n = Math.max(20, Math.floor(W / 14));
+  let s = 7, out = "";
+  for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; const h = 6 + (s % 1000) / 1000 * (Hh - 6) * (0.4 + 0.6 * Math.sin((i / n) * Math.PI)); out += `<rect x="${i * (W / n) + 2}" y="${(Hh - h) / 2}" width="${W / n - 5}" height="${h}" rx="3" fill="${i % 7 === 3 ? "#ffe14d" : "#00aeef"}"/>`; }
+  wave.innerHTML = out;
+};
+const ro = new ResizeObserver(drawWave); ro.observe(wave);
+
+function start(d) {
+  load(d);
+  $("groups").value = String(state.count);
+  $("rate").value = state.rate;
+  showClock();
+  fillVoices();
+  if (synth) synth.onvoiceschanged = fillVoices;
+  render();
+}
+window.claude?.hot?.snapshot?.(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
+}
+</script>
+</body>
+</html>
